@@ -36,6 +36,8 @@ START_JACKET_ROI = (1060, 1565, 165, 670)  # y0, y1, x0, x1
 START_DIFFICULTY_ROI = (1545, 1605, 90, 640)
 # Jacket ROI on the result screen.
 RESULT_JACKET_ROI = (40, 180, 290, 430)
+# Rank result: jacket sits between the WIN/LOSE banners, top centre.
+RANK_RESULT_JACKET_ROI = (35, 205, 1105, 1285)
 
 # Difficulty bar colours in HSV hue (OpenCV 0-179), approximate.
 # Measured from song-start screenshots (OpenCV hue 0-179).
@@ -214,4 +216,22 @@ def recognize_song_result(warped_canonical: np.ndarray,
     if match is None:
         return None
     return {"title": match["title"], "difficulty": None, "level": None,
+            "distance": match["distance"]}
+
+
+def recognize_song_rank_result(warped_canonical: np.ndarray,
+                               db: SongDatabase) -> dict | None:
+    """Song from the rank-result centre jacket (no difficulty shown).
+
+    The loading screen before the rank result false-matches jackets
+    (blue background read as a NORMAL song), so the result jacket is
+    the reliable place to correct the title.
+    """
+    match = _match_with_shifts(warped_canonical,
+                               RANK_RESULT_JACKET_ROI, db,
+                               max_distance=12)
+    if match is None:
+        return None
+    return {"title": match["title"], "difficulty": None, "level": None,
+            "levels": match.get("levels", {}),
             "distance": match["distance"]}

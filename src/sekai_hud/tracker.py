@@ -46,7 +46,8 @@ from .result_reader import (
 )
 from .rank import diff_offset, read_rank, read_rank_result
 from .room import recognize_room_id
-from .song import SongDatabase, recognize_song, recognize_song_result
+from .song import (SongDatabase, recognize_song, recognize_song_result,
+                   recognize_song_rank_result)
 
 
 def _is_dialog(warped_canonical: np.ndarray) -> bool:
@@ -130,7 +131,7 @@ class Tracker:
         self._samples.clear()
         self._processed_until = -1.0
         self._breaks_noted.clear()
-        if song is not None:
+        if song is not None and not self.rank:
             self.diff_series = []
             self._rank_result_sig = None
             self._rank_counted = []
@@ -233,6 +234,15 @@ class Tracker:
                     rank_result["outcome"] = "LOSE"
                 elif final >= 2 and rank_result["outcome"] == "LOSE":
                     rank_result["outcome"] = "WIN"
+            jacket_song = recognize_song_rank_result(warped, self.song_db)
+            if jacket_song is not None:
+                difficulty = (self.song or {}).get("difficulty")
+                level = jacket_song["levels"].get(
+                    difficulty.lower()) if difficulty else None
+                self.song = {"title": jacket_song["title"],
+                             "difficulty": difficulty if level else None,
+                             "level": level,
+                             "distance": jacket_song["distance"]}
             counts = rank_result["counts"]
             self.result = {
                 "counts": counts,
